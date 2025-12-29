@@ -8,8 +8,8 @@ function App() {
   const [mood, setMood] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // 1: Input, 2: Preview/Loading, 3: Ready
-  const [step, setStep] = useState(1);
+  // 0: Welcome, 1: Input, 2: Preview/Loading, 3: Ready
+  const [step, setStep] = useState(0);
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -46,7 +46,7 @@ function App() {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(window.devicePixelRatio || 1);
-    renderer.setClearAlpha(0); // arkaplan transparan kalsın
+    renderer.setClearAlpha(0);
     mount.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
@@ -62,7 +62,6 @@ function App() {
     loader.load(
       PREVIEW_STL_URL,
       (geometry) => {
-        // bazı STL'lerde normal yok => görünmez/siyah durabilir
         geometry.computeVertexNormals();
         geometry.center();
 
@@ -73,10 +72,11 @@ function App() {
         });
 
         const mesh = new THREE.Mesh(geometry, material);
-        mesh.scale.set(1.5, 1.5, 1.5); // Objeyi 1.5 kat büyütür
-        
+
+        // İstersen buradan büyüklüğü ayarlarsın (senin mevcut ayarın)
+        mesh.scale.set(1.5, 1.5, 1.5);
+
         scene.add(mesh);
-        
         meshRef.current = mesh;
 
         // --- Kamera Fit ---
@@ -86,12 +86,11 @@ function App() {
         box.getSize(size);
         box.getCenter(center);
 
-        // Model çok küçük/büyük gelirse diye: otomatik kamera mesafesi
         const maxDim = Math.max(size.x, size.y, size.z);
         const fov = (camera.fov * Math.PI) / 180;
         let cameraZ = Math.abs((maxDim / 2) / Math.tan(fov / 2));
+        cameraZ *= 1.6;
 
-        cameraZ *= 1.6; // biraz boşluk
         camera.position.set(center.x, center.y, cameraZ);
         camera.near = cameraZ / 100;
         camera.far = cameraZ * 100;
@@ -169,7 +168,6 @@ function App() {
       a.remove();
       window.URL.revokeObjectURL(url);
 
-      // preview ekranda biraz daha kalsın
       await sleep(8000);
 
       setStep(3);
@@ -191,6 +189,39 @@ function App() {
   return (
     <div className="App">
       <div className="container">
+
+        {/* STEP 0 - WELCOME / HOW IT WORKS */}
+        {step === 0 && (
+          <div className="card">
+            <h1>Welcome to Tangible Empathy</h1>
+            <p className="subtitle">
+              In a few steps, we’ll generate a personalized 3D keychain based on your mood.
+            </p>
+
+            <div style={{ textAlign: "left", maxWidth: 420, margin: "18px auto 0", color: "#444", lineHeight: 1.5 }}>
+              <ol style={{ paddingLeft: 18, margin: 0 }}>
+                <li style={{ marginBottom: 10 }}>
+                  <b>Describe your mood</b> in a few sentences.
+                </li>
+                <li style={{ marginBottom: 10 }}>
+                  We show a <b>3D preview</b> while generating your design.
+                </li>
+                <li>
+                  Your design will be <b>downloaded as a .scad</b> file automatically.
+                </li>
+              </ol>
+              <p style={{ marginTop: 14, fontSize: 13, color: "#666" }}>
+                Tip: Keep the text natural — like you’re telling a friend how you feel.
+              </p>
+            </div>
+
+            <button className="btn-generate" onClick={() => setStep(1)} disabled={loading}>
+              Get Started
+            </button>
+
+            
+          </div>
+        )}
 
         {/* STEP 1 - INPUT */}
         {step === 1 && (
